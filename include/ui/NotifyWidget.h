@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include <QDialog>
+#include <QEvent>
 #include "ui_mediaPlayer.h"
 #include "Ticker.h"
 
@@ -40,5 +41,8 @@ namespace reminder
 		void onOK();
 		void showOutOfDateNotification(std::queue<Schedule>& schedules);
 		void showNotification(std::queue<Schedule>& schedules);
+
+	protected:
+		void changeEvent(QEvent* event) override;
 	};
 }

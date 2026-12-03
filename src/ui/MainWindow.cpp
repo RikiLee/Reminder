@@ -1,10 +1,13 @@
 ﻿#include "ui/MainWindow.h"
 #include "ui/DialogTask.h"
 #include "ui/DialogEventViewer.h"
+#include "LanguageManager.h"
 #include <chrono>
 #include <QTimer>
 #include <QDateTime>
 #include <QCloseEvent>
+#include <QActionGroup>
+#include <QLocale>
 #include <QMessageBox>
 
 namespace reminder
@@ -39,6 +42,27 @@ namespace reminder
 				eventViewerDialog->show();
 			}
 		);
+
+		auto& languageManager = LanguageManager::instance();
+		QActionGroup* languageGroup = new QActionGroup(this);
+		languageGroup->setExclusive(true);
+		languageGroup->addAction(ui.action_languageChinese);
+		languageGroup->addAction(ui.action_languageEnglish);
+
+		const auto updateLanguageChecks = [this]()
+		{
+			const auto language = LanguageManager::instance().language();
+			ui.action_languageChinese->setChecked(language == LanguageManager::Language::Chinese);
+			ui.action_languageEnglish->setChecked(language == LanguageManager::Language::English);
+		};
+		updateLanguageChecks();
+
+		connect(ui.action_languageChinese, &QAction::triggered, this,
+			[]() { LanguageManager::instance().setLanguage(LanguageManager::Language::Chinese); });
+		connect(ui.action_languageEnglish, &QAction::triggered, this,
+			[]() { LanguageManager::instance().setLanguage(LanguageManager::Language::English); });
+		connect(&languageManager, &LanguageManager::languageChanged, this,
+			[updateLanguageChecks](LanguageManager::Language) { updateLanguageChecks(); });
 	}
 
 	MainWindow::~MainWindow()
@@ -67,6 +91,18 @@ namespace reminder
 	{
 		event->ignore();
 		hide();
+	}
+
+	void MainWindow::changeEvent(QEvent* event)
+	{
+		if (event->type() == QEvent::LanguageChange)
+		{
+			ui.retranslateUi(this);
+			const QLocale locale;
+			ui.calendarWidget->setLocale(locale);
+			ui.calendarWidget->setFirstDayOfWeek(locale.firstDayOfWeek());
+		}
+		QMainWindow::changeEvent(event);
 	}
 
 	void MainWindow::updateClock()

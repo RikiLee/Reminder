@@ -2,6 +2,7 @@
 #include "Ticker.h"
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QLocale>
 #include <QMessageBox>
 
 namespace reminder
@@ -43,7 +44,8 @@ namespace reminder
 
 	int DialogTask::editSchedule(const Schedule& sch)
 	{
-		setWindowTitle(tr("修改待办"));
+		m_editing = true;
+		updateWindowTitle();
 		m_schedule = sch;
 		setDialogValue();
 		return exec();
@@ -51,7 +53,8 @@ namespace reminder
 
 	int DialogTask::addSchedule()
 	{
-		setWindowTitle(tr("添加待办"));
+		m_editing = false;
+		updateWindowTitle();
 		ui.timeEdit->setTime(QTime::currentTime());
 		return exec();
 	}
@@ -143,24 +146,43 @@ namespace reminder
 		switch (displayType)
 		{
 		case DisplayEffect::Image:
-			ui.lineEdit_mediaFile->setPlaceholderText("请选择图片文件");
+			ui.lineEdit_mediaFile->setPlaceholderText(tr("请选择图片文件"));
 			break;
 		case DisplayEffect::Audio:
-			ui.lineEdit_mediaFile->setPlaceholderText("请选择音频文件");
+			ui.lineEdit_mediaFile->setPlaceholderText(tr("请选择音频文件"));
 			break;
 		case DisplayEffect::Video:
-			ui.lineEdit_mediaFile->setPlaceholderText("请选择视频文件");
+			ui.lineEdit_mediaFile->setPlaceholderText(tr("请选择视频文件"));
 			break;
 		case DisplayEffect::WebSite:
-			ui.lineEdit_mediaFile->setPlaceholderText("请输入网址，例如 https://example.com");
+			ui.lineEdit_mediaFile->setPlaceholderText(tr("请输入网址，例如 https://example.com"));
 			break;
 		case DisplayEffect::Application:
-			ui.lineEdit_mediaFile->setPlaceholderText("请选择要启动的应用程序");
+			ui.lineEdit_mediaFile->setPlaceholderText(tr("请选择要启动的应用程序"));
 			break;
 		default:
 			ui.lineEdit_mediaFile->setPlaceholderText(QString());
 			break;
 		}
+	}
+
+	void DialogTask::updateWindowTitle()
+	{
+		setWindowTitle(m_editing ? tr("修改待办") : tr("添加待办"));
+	}
+
+	void DialogTask::changeEvent(QEvent* event)
+	{
+		if (event->type() == QEvent::LanguageChange)
+		{
+			ui.retranslateUi(this);
+			updateWindowTitle();
+			updateMediaFileEditor();
+			const QLocale locale;
+			ui.dateEdit->setLocale(locale);
+			ui.timeEdit->setLocale(locale);
+		}
+		QDialog::changeEvent(event);
 	}
 
 	void DialogTask::onCancel()
@@ -201,7 +223,7 @@ namespace reminder
 				ui.comboBox_weekday->setCurrentIndex(7);
 
 				ui.comboBox_loopType->setCurrentIndex(4);
-				QMessageBox::warning(this, "警告", "循环事件必须确定循环周期");
+				QMessageBox::warning(this, tr("警告"), tr("循环事件必须确定循环周期"));
 			}
 			else if (cId == static_cast<int>(LoopType::EveryHour))
 			{
@@ -240,7 +262,7 @@ namespace reminder
 			if (ui.comboBox_loopType->currentIndex() == 2 && ui.comboBox_weekday->currentIndex() == 7)
 			{
 				ui.comboBox_weekday->setCurrentIndex(6);
-				QMessageBox::warning(this, "警告", "周循环事件必须确定星期");
+				QMessageBox::warning(this, tr("警告"), tr("周循环事件必须确定星期"));
 			}
 		}
 	}
@@ -252,7 +274,7 @@ namespace reminder
 		{
 		case DisplayEffect::Image:
 		{
-			QString file = QFileDialog::getOpenFileName(this, "选择图像文件", "", "图像文件 (*.png *.jpg *.bmp *.jpeg)");
+			QString file = QFileDialog::getOpenFileName(this, tr("选择图像文件"), "", tr("图像文件 (*.png *.jpg *.bmp *.jpeg)"));
 			if (!file.isEmpty())
 			{
 				ui.lineEdit_mediaFile->setText(file);
@@ -261,7 +283,7 @@ namespace reminder
 		break;
 		case DisplayEffect::Audio:
 		{
-			QString file = QFileDialog::getOpenFileName(this, "选择音频文件", "", "音频文件 (*.mp3 *.wav)");
+			QString file = QFileDialog::getOpenFileName(this, tr("选择音频文件"), "", tr("音频文件 (*.mp3 *.wav)"));
 			if (!file.isEmpty())
 			{
 				ui.lineEdit_mediaFile->setText(file);
@@ -270,7 +292,7 @@ namespace reminder
 		break;
 		case DisplayEffect::Video:
 		{
-			QString file = QFileDialog::getOpenFileName(this, "选择视频文件", "", "视频文件 (*.mp4 *.mkv)");
+			QString file = QFileDialog::getOpenFileName(this, tr("选择视频文件"), "", tr("视频文件 (*.mp4 *.mkv)"));
 			if (!file.isEmpty())
 			{
 				ui.lineEdit_mediaFile->setText(file);
@@ -281,7 +303,7 @@ namespace reminder
 			break;
 		case DisplayEffect::Application:
 		{
-			QString file = QFileDialog::getOpenFileName(this, "选择应用程序", "", "应用程序 (*.exe *.com *.bat *.cmd *.lnk);;所有文件 (*.*)");
+			QString file = QFileDialog::getOpenFileName(this, tr("选择应用程序"), "", tr("应用程序 (*.exe *.com *.bat *.cmd *.lnk);;所有文件 (*.*)"));
 			if (!file.isEmpty())
 			{
 				ui.lineEdit_mediaFile->setText(file);
@@ -335,12 +357,12 @@ namespace reminder
 			const QString file = ui.lineEdit_mediaFile->text().trimmed();
 			if (file.isEmpty())
 			{
-				QMessageBox::warning(this, "错误", "请选择对应的媒体文件");
+				QMessageBox::warning(this, tr("错误"), tr("请选择对应的媒体文件"));
 				return;
 			}
 			if (task.m_displayEffect == DisplayEffect::Application && !QFileInfo(file).isFile())
 			{
-				QMessageBox::warning(this, "错误", "选择的应用程序不存在，请重新选择");
+				QMessageBox::warning(this, tr("错误"), tr("选择的应用程序不存在，请重新选择"));
 				return;
 			}
 			task.m_mediaURL = file.toStdString();

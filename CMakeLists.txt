@@ -1,6 +1,6 @@
 ﻿cmake_minimum_required(VERSION 3.16)
 
-project(Reminder VERSION 1.0 LANGUAGES CXX)
+project(Reminder VERSION 1.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
@@ -12,6 +12,7 @@ set(PROJECT_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}" CACHE INTERNAL "Root source
 find_package(Qt6 COMPONENTS Widgets Core Gui 
     Multimedia MultimediaWidgets 
     #WebEngineWidgets
+    LinguistTools
     REQUIRED)
 #find_package(Vulkan REQUIRED)
 
@@ -96,6 +97,14 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
     MACOSX_BUNDLE ON
 )
 
+# 翻译文件：编译时由 lrelease 生成 .qm 并嵌入到 :/i18n 资源前缀下
+set(TS_FILES "${PROJECT_SOURCE_DIR}/translations/reminder_en.ts")
+qt_add_translations(${PROJECT_NAME}
+    TS_FILES ${TS_FILES}
+    RESOURCE_PREFIX "/i18n"
+    IMMEDIATE_CALL
+)
+
 target_include_directories(${PROJECT_NAME} PRIVATE
     ${Qt6Core_INCLUDE_DIRS} 
     ${Qt6Gui_INCLUDE_DIRS} 
@@ -118,3 +127,16 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 )
 
 set_target_properties(${PROJECT_NAME} PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+
+install(TARGETS ${PROJECT_NAME}
+    RUNTIME DESTINATION .
+    BUNDLE DESTINATION .
+)
+
+if(WIN32)
+    install(FILES
+        "${PROJECT_SOURCE_DIR}/packaging/qt.conf"
+        "${PROJECT_SOURCE_DIR}/packaging/README.txt"
+        DESTINATION .
+    )
+endif()

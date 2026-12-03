@@ -505,14 +505,28 @@ namespace reminder
 		case DisplayEffect::Video:
 			m_mediaPlayer->stop();
 			break;
-		case DisplayEffect::WebSite:
-		case DisplayEffect::Application:
-			// 网站和应用由系统外部打开，不显示提醒窗口，正常不会走到这里
-			break;
 		default:
 			break;
 		}
 		hide();
+	}
+
+	void DialogMediaPlayer::changeEvent(QEvent* event)
+	{
+		if (event->type() == QEvent::LanguageChange)
+		{
+			ui.retranslateUi(this);
+			// retranslateUi 会清空动态标签，恢复当前提醒的内容
+			if (!isHidden() && !m_currentSch.m_event.empty())
+			{
+				ui.label_event->setText(QString::fromStdString(m_currentSch.m_event));
+				if (m_currentSch.m_displayEffect == DisplayEffect::Text)
+				{
+					ui.label_description->setText(QString::fromStdString(m_currentSch.m_description));
+				}
+			}
+		}
+		QDialog::changeEvent(event);
 	}
 
 	void DialogMediaPlayer::showOutOfDateNotification(std::queue<Schedule>& schedules)

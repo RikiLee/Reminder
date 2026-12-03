@@ -100,7 +100,7 @@
        </font>
       </property>
       <property name="text">
-       <string>非&lt;br/&gt;淡&lt;br/&gt;泊&lt;br/&gt;无&lt;br/&gt;以&lt;br/&gt;明&lt;br/&gt;志</string>
+       <string notr="true">非&lt;br/&gt;淡&lt;br/&gt;泊&lt;br/&gt;无&lt;br/&gt;以&lt;br/&gt;明&lt;br/&gt;志</string>
       </property>
       <property name="alignment">
        <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -145,12 +145,20 @@
     <addaction name="action_viewHistroyQueue"/>
     <addaction name="action_exit"/>
    </widget>
+   <widget class="QMenu" name="menu_language">
+    <property name="title">
+     <string>语言</string>
+    </property>
+    <addaction name="action_languageChinese"/>
+    <addaction name="action_languageEnglish"/>
+   </widget>
    <widget class="QMenu" name="help">
     <property name="title">
      <string>帮助</string>
     </property>
    </widget>
    <addaction name="menu"/>
+   <addaction name="menu_language"/>
    <addaction name="help"/>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
@@ -184,6 +192,22 @@
   <action name="action_viewHistroyQueue">
    <property name="text">
     <string>历史事件</string>
+   </property>
+  </action>
+  <action name="action_languageChinese">
+   <property name="text">
+    <string notr="true">中文</string>
+   </property>
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+  </action>
+  <action name="action_languageEnglish">
+   <property name="text">
+    <string notr="true">English</string>
+   </property>
+   <property name="checkable">
+    <bool>true</bool>
    </property>
   </action>
  </widget>

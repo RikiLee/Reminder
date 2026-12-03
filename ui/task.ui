@@ -166,9 +166,6 @@
        <property name="editable">
         <bool>false</bool>
        </property>
-       <property name="currentText">
-        <string>不匹配</string>
-       </property>
        <property name="currentIndex">
         <number>7</number>
        </property>

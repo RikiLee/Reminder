@@ -1,5 +1,6 @@
 #pragma once
 #include <QMainWindow>
+#include <QEvent>
 #include "ui_MainWindow.h"
 #include "Ticker.h"
 
@@ -22,6 +23,7 @@ namespace reminder
 
 	protected:
 		void closeEvent(QCloseEvent* event) override;
+		void changeEvent(QEvent* event) override;
 
 	private:
 		Ui::MainWindow ui;

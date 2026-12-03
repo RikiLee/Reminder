@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include <QDialog>
+#include <QEvent>
 #include "ui_task.h"
 #include "Ticker.h"
 
@@ -21,9 +22,11 @@ namespace reminder
 		Ui::Dialog ui;
 		Schedule m_schedule;
 		bool needCheck = true;
+		bool m_editing = false;
 
 		void setDialogValue();
 		void updateMediaFileEditor();
+		void updateWindowTitle();
 
 	public slots:
 		void onOk();
@@ -32,5 +35,8 @@ namespace reminder
 		void onLoopTypeChanged();
 		void onWeekdayChanged();
 		void onSelectedFile();
+
+	protected:
+		void changeEvent(QEvent* event) override;
 	};
 }
