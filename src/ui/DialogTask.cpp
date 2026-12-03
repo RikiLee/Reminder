@@ -1,6 +1,7 @@
 ﻿#include "ui/DialogTask.h"
 #include "Ticker.h"
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QMessageBox>
 
 namespace reminder
@@ -28,17 +29,12 @@ namespace reminder
 				if (needCheck)
 				{
 					ui.lineEdit_mediaFile->setText("");
-					if (ui.comboBox_displayType->currentIndex() == static_cast<int>(DisplayEffect::WebSite))
-					{
-						ui.lineEdit_mediaFile->setEnabled(true);
-					}
-					else
-					{
-						ui.lineEdit_mediaFile->setEnabled(false);
-					}
+					updateMediaFileEditor();
 				}
 			}
 		);
+
+		updateMediaFileEditor();
 	}
 
 	DialogTask::~DialogTask()
@@ -127,16 +123,44 @@ namespace reminder
 			ui.lineEdit_mediaFile->setText(QString::fromStdString(m_schedule.m_mediaURL));
 		}
 
-		if (ui.comboBox_displayType->currentIndex() == static_cast<int>(DisplayEffect::WebSite))
-		{
-			ui.lineEdit_mediaFile->setEnabled(true);
-		}
-		else
-		{
-			ui.lineEdit_mediaFile->setEnabled(false);
-		}
+		updateMediaFileEditor();
 
 		needCheck = true;
+	}
+
+	void DialogTask::updateMediaFileEditor()
+	{
+		const auto displayType = static_cast<DisplayEffect>(ui.comboBox_displayType->currentIndex());
+
+		// 除文本外都需要资源路径
+		ui.lineEdit_mediaFile->setEnabled(displayType != DisplayEffect::Text);
+		// 网站需要手动输入网址，不需要打开文件选择框
+		ui.pushButton_selectFile->setEnabled(displayType == DisplayEffect::Image
+			|| displayType == DisplayEffect::Audio
+			|| displayType == DisplayEffect::Video
+			|| displayType == DisplayEffect::Application);
+
+		switch (displayType)
+		{
+		case DisplayEffect::Image:
+			ui.lineEdit_mediaFile->setPlaceholderText("请选择图片文件");
+			break;
+		case DisplayEffect::Audio:
+			ui.lineEdit_mediaFile->setPlaceholderText("请选择音频文件");
+			break;
+		case DisplayEffect::Video:
+			ui.lineEdit_mediaFile->setPlaceholderText("请选择视频文件");
+			break;
+		case DisplayEffect::WebSite:
+			ui.lineEdit_mediaFile->setPlaceholderText("请输入网址，例如 https://example.com");
+			break;
+		case DisplayEffect::Application:
+			ui.lineEdit_mediaFile->setPlaceholderText("请选择要启动的应用程序");
+			break;
+		default:
+			ui.lineEdit_mediaFile->setPlaceholderText(QString());
+			break;
+		}
 	}
 
 	void DialogTask::onCancel()
@@ -234,7 +258,7 @@ namespace reminder
 				ui.lineEdit_mediaFile->setText(file);
 			}
 		}
-			break;
+		break;
 		case DisplayEffect::Audio:
 		{
 			QString file = QFileDialog::getOpenFileName(this, "选择音频文件", "", "音频文件 (*.mp3 *.wav)");
@@ -243,7 +267,7 @@ namespace reminder
 				ui.lineEdit_mediaFile->setText(file);
 			}
 		}
-			break;
+		break;
 		case DisplayEffect::Video:
 		{
 			QString file = QFileDialog::getOpenFileName(this, "选择视频文件", "", "视频文件 (*.mp4 *.mkv)");
@@ -252,9 +276,18 @@ namespace reminder
 				ui.lineEdit_mediaFile->setText(file);
 			}
 		}
-			break;
+		break;
 		case DisplayEffect::WebSite:
 			break;
+		case DisplayEffect::Application:
+		{
+			QString file = QFileDialog::getOpenFileName(this, "选择应用程序", "", "应用程序 (*.exe *.com *.bat *.cmd *.lnk);;所有文件 (*.*)");
+			if (!file.isEmpty())
+			{
+				ui.lineEdit_mediaFile->setText(file);
+			}
+		}
+		break;
 		default:
 			break;
 		}
@@ -299,16 +332,22 @@ namespace reminder
 		task.m_displayEffect = static_cast<DisplayEffect>(ui.comboBox_displayType->currentIndex());
 		if (task.m_displayEffect != DisplayEffect::Text)
 		{
-			QString file = ui.lineEdit_mediaFile->text();
+			const QString file = ui.lineEdit_mediaFile->text().trimmed();
 			if (file.isEmpty())
 			{
 				QMessageBox::warning(this, "错误", "请选择对应的媒体文件");
 				return;
 			}
-			else
+			if (task.m_displayEffect == DisplayEffect::Application && !QFileInfo(file).isFile())
 			{
-				task.m_mediaURL = file.toStdString();
+				QMessageBox::warning(this, "错误", "选择的应用程序不存在，请重新选择");
+				return;
 			}
+			task.m_mediaURL = file.toStdString();
+		}
+		else
+		{
+			task.m_mediaURL.clear();
 		}
 		
 		accept();

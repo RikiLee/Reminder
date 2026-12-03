@@ -369,6 +369,11 @@
          <string>网站</string>
         </property>
        </item>
+       <item>
+        <property name="text">
+         <string>应用</string>
+        </property>
+       </item>
       </widget>
      </item>
     </layout>

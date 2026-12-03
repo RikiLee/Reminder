@@ -29,6 +29,7 @@ namespace reminder
 		bool m_progressPressed = false;
 
 		void display();
+		bool openExternal(const QString& target, bool isApplication, QString* errorMessage = nullptr);
 		inline std::string convertToTimeString(qint64 position, qint64 duration);
 
 

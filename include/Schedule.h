@@ -106,7 +106,8 @@ namespace reminder
         Image,
         Audio,
         Video,
-        WebSite
+        WebSite,
+        Application
     };
 
     struct Schedule

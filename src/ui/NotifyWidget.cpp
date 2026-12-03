@@ -6,8 +6,15 @@
 #include <QAudioOutput>
 #include <QMediaDevices>
 #include <QAudioDevice>
+#include <QDesktopServices>
+#include <QDir>
+#include <QFileInfo>
+#include <QMessageBox>
+#include <QProcess>
+#include <QUrl>
 #ifdef WIN32
 #include <Windows.h>
+#include <shellapi.h>
 #endif
 
 namespace reminder
@@ -254,10 +261,26 @@ namespace reminder
 
 	void DialogMediaPlayer::display()
 	{
+		const auto displayEffect = m_currentSch.m_displayEffect;
+
+		// 网站和应用都由系统外部打开，没有对应的内容页，也不需要弹出提醒窗口
+		if (displayEffect == DisplayEffect::WebSite || displayEffect == DisplayEffect::Application)
+		{
+			const bool isApplication = (displayEffect == DisplayEffect::Application);
+			QString errorMessage;
+			if (!openExternal(QString::fromStdString(m_currentSch.m_mediaURL), isApplication, &errorMessage))
+			{
+				QMessageBox::warning(this,
+					isApplication ? tr("启动应用失败") : tr("打开网页失败"),
+					errorMessage);
+			}
+			return;
+		}
+
 		m_progressPressed = false;
-		ui.stackedWidget->setCurrentIndex(static_cast<int>(m_currentSch.m_displayEffect));
+		ui.stackedWidget->setCurrentIndex(static_cast<int>(displayEffect));
 		ui.label_event->setText(QString::fromStdString(m_currentSch.m_event));
-		switch (m_currentSch.m_displayEffect)
+		switch (displayEffect)
 		{
 		case DisplayEffect::Text:
 			ui.label_description->setText(QString::fromStdString(m_currentSch.m_description));
@@ -275,16 +298,91 @@ namespace reminder
 			ui.pushButton_playVideo->setIcon(QIcon::fromTheme(QIcon::ThemeIcon::MediaPlaybackPause));
 			m_mediaPlayer->play();
 			break;
-		case DisplayEffect::WebSite:
-#ifdef WIN32
-			ShellExecute(NULL, L"open", QString::fromStdString(m_currentSch.m_mediaURL).toStdWString().c_str(), NULL, NULL, SW_SHOWNORMAL);
-#endif
-			break;
 		default:
 			break;
 		}
 		show();
 		m_showStartTime = std::chrono::system_clock::now();
+	}
+
+	bool DialogMediaPlayer::openExternal(const QString& target, bool isApplication, QString* errorMessage)
+	{
+		const QString targetPath = target.trimmed();
+		if (targetPath.isEmpty())
+		{
+			if (errorMessage)
+			{
+				*errorMessage = isApplication ? tr("未指定要启动的应用程序") : tr("未指定要打开的网址");
+			}
+			return false;
+		}
+
+		const QFileInfo info(targetPath);
+		if (isApplication && !info.isFile())
+		{
+			if (errorMessage)
+			{
+				*errorMessage = tr("应用程序不存在：%1").arg(targetPath);
+			}
+			return false;
+		}
+
+#ifdef WIN32
+		const std::wstring file = (isApplication ? QDir::toNativeSeparators(info.absoluteFilePath()) : targetPath).toStdWString();
+		// 应用程序以自身所在目录作为工作目录启动，避免依赖相对路径的资源加载失败
+		const std::wstring workingDirectory = isApplication
+			? QDir::toNativeSeparators(info.absolutePath()).toStdWString()
+			: std::wstring();
+
+		SHELLEXECUTEINFOW execInfo{};
+		execInfo.cbSize = sizeof(execInfo);
+		execInfo.fMask = SEE_MASK_FLAG_NO_UI | SEE_MASK_NOCLOSEPROCESS;
+		execInfo.lpVerb = L"open";
+		execInfo.lpFile = file.c_str();
+		execInfo.lpDirectory = isApplication ? workingDirectory.c_str() : nullptr;
+		execInfo.nShow = SW_SHOWNORMAL;
+
+		if (!ShellExecuteExW(&execInfo))
+		{
+			const DWORD error = GetLastError();
+			if (errorMessage)
+			{
+				*errorMessage = isApplication
+					? tr("无法启动应用程序“%1”（系统错误码 %2）").arg(targetPath).arg(static_cast<qulonglong>(error))
+					: tr("无法打开网址“%1”（系统错误码 %2）").arg(targetPath).arg(static_cast<qulonglong>(error));
+			}
+			return false;
+		}
+		// 只负责启动，不跟踪该进程的生命周期
+		if (execInfo.hProcess != nullptr)
+		{
+			CloseHandle(execInfo.hProcess);
+		}
+		return true;
+#else
+		if (isApplication)
+		{
+			if (!QProcess::startDetached(QDir::toNativeSeparators(info.absoluteFilePath()), QStringList(), info.absolutePath()))
+			{
+				if (errorMessage)
+				{
+					*errorMessage = tr("无法启动应用程序：%1").arg(targetPath);
+				}
+				return false;
+			}
+			return true;
+		}
+
+		if (!QDesktopServices::openUrl(QUrl(targetPath)))
+		{
+			if (errorMessage)
+			{
+				*errorMessage = tr("无法打开网址：%1").arg(targetPath);
+			}
+			return false;
+		}
+		return true;
+#endif
 	}
 
 	std::string DialogMediaPlayer::convertToTimeString(qint64 position, qint64 duration)
@@ -408,7 +506,8 @@ namespace reminder
 			m_mediaPlayer->stop();
 			break;
 		case DisplayEffect::WebSite:
-			//m_webView->stop();
+		case DisplayEffect::Application:
+			// 网站和应用由系统外部打开，不显示提醒窗口，正常不会走到这里
 			break;
 		default:
 			break;

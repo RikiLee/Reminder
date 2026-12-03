@@ -23,6 +23,7 @@ namespace reminder
 		bool needCheck = true;
 
 		void setDialogValue();
+		void updateMediaFileEditor();
 
 	public slots:
 		void onOk();

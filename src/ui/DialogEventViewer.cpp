@@ -116,6 +116,9 @@ namespace reminder
 		case DisplayEffect::WebSite:
 			oss << "WebSite";
 			break;
+		case DisplayEffect::Application:
+			oss << "Application";
+			break;
 		default:
 			break;
 		}
